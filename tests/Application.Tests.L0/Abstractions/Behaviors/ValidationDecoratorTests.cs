@@ -2,9 +2,9 @@ using Application.Abstractions.Behaviors;
 using Application.Abstractions.Messaging;
 using Application.Todos.Create;
 using Application.Todos.Delete;
-using Domain.Todos;
 using FluentValidation;
 using FluentValidation.Results;
+using SharedKernel.Enums;
 
 namespace Application.Tests.L0.Abstractions.Behaviors;
 

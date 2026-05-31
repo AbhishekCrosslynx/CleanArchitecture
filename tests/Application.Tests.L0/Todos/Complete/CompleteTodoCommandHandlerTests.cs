@@ -2,6 +2,7 @@
 using Application.Tests.L0.Infrastructure;
 using Application.Todos.Complete;
 using Domain.Todos;
+using SharedKernel.Enums;
 
 namespace Application.Tests.L0.Todos.Complete;
 
@@ -17,7 +18,7 @@ public class CompleteTodoCommandHandlerTests
         _userContext.UserId.Returns(Guid.NewGuid());
 
         var command = new CompleteTodoCommand(Guid.NewGuid());
-        var handler = new CompleteTodoCommandHandler(context, _dateTimeProvider, _userContext);
+        var handler = new PatchTodoCommandHandler(context, _dateTimeProvider, _userContext);
 
         Result result = await handler.Handle(command, CancellationToken.None);
 
@@ -38,7 +39,7 @@ public class CompleteTodoCommandHandlerTests
         await context.SaveChangesAsync();
 
         var command = new CompleteTodoCommand(todoId);
-        var handler = new CompleteTodoCommandHandler(context, _dateTimeProvider, _userContext);
+        var handler = new PatchTodoCommandHandler(context, _dateTimeProvider, _userContext);
 
         Result result = await handler.Handle(command, CancellationToken.None);
 
@@ -58,7 +59,7 @@ public class CompleteTodoCommandHandlerTests
         await context.SaveChangesAsync();
 
         var command = new CompleteTodoCommand(todoId);
-        var handler = new CompleteTodoCommandHandler(context, _dateTimeProvider, _userContext);
+        var handler = new PatchTodoCommandHandler(context, _dateTimeProvider, _userContext);
 
         Result result = await handler.Handle(command, CancellationToken.None);
 
@@ -80,7 +81,7 @@ public class CompleteTodoCommandHandlerTests
         await context.SaveChangesAsync();
 
         var command = new CompleteTodoCommand(todoId);
-        var handler = new CompleteTodoCommandHandler(context, _dateTimeProvider, _userContext);
+        var handler = new PatchTodoCommandHandler(context, _dateTimeProvider, _userContext);
 
         Result result = await handler.Handle(command, CancellationToken.None);
 
@@ -104,7 +105,7 @@ public class CompleteTodoCommandHandlerTests
         await context.SaveChangesAsync();
 
         var command = new CompleteTodoCommand(todoId);
-        var handler = new CompleteTodoCommandHandler(context, _dateTimeProvider, _userContext);
+        var handler = new PatchTodoCommandHandler(context, _dateTimeProvider, _userContext);
 
         Result result = await handler.Handle(command, CancellationToken.None);
 

@@ -5,7 +5,7 @@ namespace Application.Tests.L0.Todos.Complete;
 
 public class CompleteTodoCommandValidatorTests
 {
-    private readonly CompleteTodoCommandValidator _validator = new();
+    private readonly PatchTodoCommandValidator _validator = new();
 
     [Fact]
     public void Validate_Should_HaveError_When_TodoItemIdIsEmpty()

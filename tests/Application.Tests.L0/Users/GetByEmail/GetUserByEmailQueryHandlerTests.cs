@@ -2,6 +2,7 @@ using Application.Abstractions.Authentication;
 using Application.Tests.L0.Infrastructure;
 using Application.Users.GetByEmail;
 using Domain.Users;
+using SharedContracts.DTOs.Users.Responses;
 
 namespace Application.Tests.L0.Users.GetByEmail;
 

@@ -1,6 +1,6 @@
 using Application.Todos.Create;
-using Domain.Todos;
 using FluentValidation.TestHelper;
+using SharedKernel.Enums;
 
 namespace Application.Tests.L0.Todos.Create;
 

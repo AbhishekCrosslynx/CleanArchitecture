@@ -2,7 +2,8 @@ using Application.Abstractions.Authentication;
 using Application.Tests.L0.Infrastructure;
 using Application.Todos.GetById;
 using Domain.Todos;
-using Domain.Users;
+using SharedContracts.DTOs.Todos.Responses;
+using SharedKernel.Enums;
 
 namespace Application.Tests.L0.Todos.GetById;
 

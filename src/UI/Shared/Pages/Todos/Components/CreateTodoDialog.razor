@@ -1,0 +1,201 @@
+@using SharedContracts.DTOs.Todos.Requests
+@using SharedKernel.Enums
+@inject Shared.State.TodoState TodoState
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="@_isValid" @bind-Errors="@_errors">
+            <MudStack Spacing="3">
+                <!-- Description -->
+                <MudTextField @bind-Value="_model.Description"
+                              Label="Description"
+                              Required="true"
+                              RequiredError="Description is required"
+                              Variant="Variant.Outlined"
+                              Lines="3"
+                              Counter="500"
+                              MaxLength="500"
+                              Immediate="true"
+                              HelperText="Enter a clear description of the task" />
+
+                <!-- Priority -->
+                <MudSelect @bind-Value="_model.Priority"
+                           Label="Priority"
+                           Variant="Variant.Outlined"
+                           Required="true"
+                           HelperText="Select task priority">
+                    <MudSelectItem Value="@Priority.Low">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Default">Low</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.Normal">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Info">Normal</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.Medium">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">Medium</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.High">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error">High</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.Top">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error">Top Priority</MudChip>
+                    </MudSelectItem>
+                </MudSelect>
+
+                <!-- Due Date -->
+                <MudDatePicker @bind-Date="_dueDate"
+                               Label="Due Date (Optional)"
+                               Variant="Variant.Outlined"
+                               Editable="true"
+                               DateFormat="MMM dd, yyyy"
+                               MinDate="DateTime.Today"
+                               HelperText="When should this task be completed?" />
+
+                <!-- Labels -->
+                <MudTextField @bind-Value="_labelsInput"
+                              Label="Labels (Optional)"
+                              Variant="Variant.Outlined"
+                              HelperText="Enter labels separated by commas (e.g., work, urgent, backend)"
+                              Placeholder="work, urgent, backend" />
+
+                @if (_model.Labels.Any())
+                {
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        @foreach (var label in _model.Labels)
+                        {
+                            <MudChip T="string" Size="Size.Small"
+                                     Color="Color.Info"
+                                     OnClose="@(() => RemoveLabel(label))">
+                                @label
+                            </MudChip>
+                        }
+                    </MudStack>
+                }
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">Cancel</MudButton>
+        <MudButton OnClick="Create"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(!_isValid || _isSaving)"
+                   StartIcon="@Icons.Material.Filled.Add">
+            @if (_isSaving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                <span>Creating...</span>
+            }
+            else
+            {
+                <span>Create Todo</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private MudForm _form = null!;
+    private bool _isValid;
+    private string[] _errors = Array.Empty<string>();
+    private bool _isSaving = false;
+
+    private readonly CreateTodoModel _model = new();
+    private DateTime? _dueDate;
+    private string _labelsInput = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        // Initial parse if labels are pre-filled
+        ParseLabels();
+    }
+
+    private void ParseLabels()
+    {
+        if (!string.IsNullOrWhiteSpace(_labelsInput))
+        {
+            var labels = _labelsInput
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(l => l.Trim())
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Distinct()
+                .ToList();
+
+            _model.Labels = labels;
+        }
+        else
+        {
+            _model.Labels.Clear();
+        }
+    }
+
+    private void RemoveLabel(string label)
+    {
+        _model.Labels.Remove(label);
+        _labelsInput = string.Join(", ", _model.Labels);
+    }
+
+    private async Task Create()
+    {
+        await _form.ValidateAsync();
+        if (!_isValid)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        StateHasChanged();
+
+        try
+        {
+            // ✅ Parse labels one final time before submitting
+            ParseLabels();
+
+            var request = new CreateTodoRequest(
+                Description: _model.Description,
+                DueDate: _dueDate,
+                Labels: _model.Labels,
+                Priority: _model.Priority
+            );
+
+            var createdTodo = await TodoState.CreateAsync(request);
+
+            if (createdTodo != null)
+            {
+                // ✅ Component handles snackbar, dialog just returns result
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            else
+            {
+                // Return cancel to indicate failure
+                MudDialog.Cancel();
+            }
+        }
+        catch (Exception)
+        {
+            // ✅ Let error propagate to component
+            MudDialog.Cancel();
+        }
+        finally
+        {
+            _isSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+    private sealed class CreateTodoModel
+    {
+        public string Description { get; set; } = string.Empty;
+        public Priority Priority { get; set; } = Priority.Normal;
+        public List<string> Labels { get; set; } = new();
+    }
+}
+

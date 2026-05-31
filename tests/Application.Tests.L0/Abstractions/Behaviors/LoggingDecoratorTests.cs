@@ -3,8 +3,9 @@ using Application.Abstractions.Messaging;
 using Application.Todos.Create;
 using Application.Todos.Delete;
 using Application.Todos.GetById;
-using Domain.Todos;
 using Microsoft.Extensions.Logging.Abstractions;
+using SharedContracts.DTOs.Todos.Responses;
+using SharedKernel.Enums;
 
 namespace Application.Tests.L0.Abstractions.Behaviors;
 
@@ -93,7 +94,17 @@ public class LoggingDecoratorTests
     {
         IQueryHandler<GetTodoByIdQuery, TodoResponse> inner = Substitute.For<IQueryHandler<GetTodoByIdQuery, TodoResponse>>();
         var query = new GetTodoByIdQuery(Guid.NewGuid());
-        var response = new TodoResponse { Id = Guid.NewGuid(), Description = "Test" };
+        var response = new TodoResponse(
+            Guid.NewGuid(), // Id
+            Guid.NewGuid(), // UserId
+            "Test",        // Description
+            null,           // DueDate
+            new List<string>(), // Labels
+            false,          // IsCompleted
+            DateTime.UtcNow, // CreatedAt
+            null,           // CompletedAt
+            SharedKernel.Enums.Priority.Normal // Priority
+        );
         inner.Handle(query, Arg.Any<CancellationToken>()).Returns(Result.Success(response));
 
         var handler = new LoggingDecorator.QueryHandler<GetTodoByIdQuery, TodoResponse>(

@@ -19,13 +19,13 @@ namespace Shared.Services.Api;
 /// - GetAll: returns list of entities
 /// - GetById: returns entity or null if not found
 /// </summary>
-public class TodoService
+public class TodoService : ITodoService
 {
     private readonly HttpClient _httpClient;
 
-    public TodoService(HttpClient httpClient)
+    public TodoService(ApiHttpClient httpClient)
     {
-        _httpClient = httpClient;
+        _httpClient = httpClient.Client;
     }
 
     /// <summary>

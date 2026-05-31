@@ -1,0 +1,409 @@
+@page "/todos"
+@attribute [Authorize]
+@layout DocsLayout
+
+@using Shared.State
+@using SharedKernel.Enums
+
+@inject TodoState TodoState
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+<PageTitle>Todos</PageTitle>
+
+@* <style>
+    .todos-container {
+        height: calc(100vh - 120px);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .todos-datagrid {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .status-completed {
+        text-decoration: line-through;
+        opacity: 0.6;
+    }
+
+    .priority-chip {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 4px;
+        justify-content: flex-end;
+    }
+</style> *@
+
+<MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="mt-4 todos-container">
+    @* <MudPaper Elevation="2" Class="pa-4" Style="height: 100%; display: flex; flex-direction: column;"> *@
+        <!-- Header -->
+        <div class="d-flex justify-space-between align-center mb-4">
+            <div>
+                <MudText Typo="Typo.h4" Class="mb-2">
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="mr-2" />
+                    Todo Management
+                </MudText>
+                @* <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @(_filteredCount) of @TodoState.Todos.Count tasks
+                </MudText> *@
+            </div>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="OpenCreateDialog"
+                       Size="Size.Large">
+                Create Todo
+            </MudButton>
+        </div>
+
+        <!-- DataGrid with MudBlazor Best Practices -->
+        <MudDataGrid @ref="_dataGrid"
+                     T="TodoResponse"
+                     Items="@GetFilteredTodos()"
+                     Filterable="false"
+                     FilterMode="DataGridFilterMode.ColumnFilterMenu"
+                     FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive"
+                     SortMode="SortMode.Multiple"
+                     QuickFilter="@_quickFilter"
+                     Hideable="true"
+                     ShowColumnOptions="true"
+                     ColumnResizeMode="ResizeMode.Column"
+                     Loading="@TodoState.IsLoading"
+                     Hover="true"
+                     Dense="true"
+                     RowsPerPage="15"
+                     Height="calc(100vh - 275px)"
+                     FixedHeader="true"
+                     Class="todos-datagrid">
+
+            <ToolBarContent>
+                <MudText Typo="Typo.h6">Tasks</MudText>
+                <MudSpacer />
+                <MudTextField @bind-Value="_searchString"
+                              Placeholder="Search by description or labels..."
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              IconSize="Size.Medium"
+                              Immediate="true"
+                              DebounceInterval="300"
+                              Clearable="true"
+                              Variant="Variant.Outlined"
+                              Class="mt-0 mr-2"
+                              Style="min-width: 300px;" />
+                <MudTooltip Text="Refresh data">
+                    <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                               OnClick="@RefreshData"
+                               aria-label="Refresh"
+                               Color="Color.Primary"
+                               Size="Size.Small" />
+                </MudTooltip>
+                <MudTooltip Text="Clear all filters">
+                    <MudIconButton Icon="@Icons.Material.Filled.FilterAltOff"
+                                   OnClick="@ClearAllFilters"
+                                   aria-label="Clear Filters"
+                                   Color="Color.Default"
+                                   Size="Size.Small" />
+                </MudTooltip>
+            </ToolBarContent>
+
+            <Columns>
+                <!-- Status Column with Custom Filter -->
+                <TemplateColumn T="TodoResponse" 
+                                Title="Status" 
+                                Filterable="false"
+                                Sortable="true"
+                                SortBy="@(x => x.IsCompleted)"
+                                InitialDirection="SortDirection.Descending"
+                                Hideable="false"
+                            HeaderStyle="min-width: 230px;  width: 240px;">
+                    <HeaderTemplate>
+                        <div >
+                            <span>Status</span>
+                            <MudSelect T="bool?" 
+                                       @bind-Value="_statusFilter"
+                                       Margin="Margin.Dense"
+                                       Variant="Variant.Outlined"
+                                       Clearable="true">
+                                <MudSelectItem T="bool?" Value="@(null)">All</MudSelectItem>
+                                <MudSelectItem T="bool?" Value="@(false)">Pending</MudSelectItem>
+                                <MudSelectItem T="bool?" Value="@(true)">Completed</MudSelectItem>
+                            </MudSelect>
+                        </div>
+                    </HeaderTemplate>
+                    <CellTemplate>
+                        <div class="d-flex align-center gap-1">
+                            <MudTooltip Text="@(context.Item.IsCompleted ? "Mark as Pending" : "Mark as Complete")">
+                                <MudIconButton Icon="@(context.Item.IsCompleted ? Icons.Material.Filled.CheckCircle : Icons.Material.Outlined.Circle)"
+                                               Color="@(context.Item.IsCompleted ? Color.Success : Color.Warning)"
+                                               Size="Size.Small"
+                                               OnClick="@(() => ToggleComplete(context.Item))" />
+                            </MudTooltip>
+                            <MudChip T="string" 
+                                     Size="Size.Small" 
+                                     Color="@(context.Item.IsCompleted ? Color.Success : Color.Warning)" 
+                                     Variant="Variant.Text">
+                                @(context.Item.IsCompleted ? "Done" : "Todo")
+                            </MudChip>
+                        </div>
+                    </CellTemplate>
+                </TemplateColumn>
+
+                <!-- Priority Column with Enum Filter -->
+                <TemplateColumn T="TodoResponse" 
+                                Title="Priority" 
+                                Filterable="false"
+                                Sortable="true"
+                                SortBy="@(x => (int)x.Priority)"
+                                HeaderStyle="min-width: 180px; width: 180px;">
+                    <HeaderTemplate>
+                        <div class="" >
+                            <span>Priority</span>
+                            <MudSelect T="Priority?" 
+                                       @bind-Value="_priorityFilter"
+                                       Margin="Margin.Dense"
+                                       Variant="Variant.Outlined"
+                                       Clearable="true">
+                                <MudSelectItem T="Priority?" Value="@(null)">All</MudSelectItem>
+                                @foreach (Priority priority in Enum.GetValues(typeof(Priority)))
+                                {
+                                    <MudSelectItem T="Priority?" Value="@priority">
+                                        @GetPriorityDisplayName(priority)
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
+                        </div>
+                    </HeaderTemplate>
+                    <CellTemplate>
+                        <MudChip T="string" 
+                                 Size="Size.Small"
+                                 Color="@GetPriorityColor(context.Item.Priority)"
+                                 Variant="Variant.Filled"
+                                 Icon="@GetPriorityIcon(context.Item.Priority)"
+                                 Class="priority-chip">
+                            @GetPriorityDisplayName(context.Item.Priority)
+                        </MudChip>
+                    </CellTemplate>
+                </TemplateColumn>
+
+                <!-- Description Column using PropertyColumn with Custom CellTemplate -->
+                <PropertyColumn Property="@(x => x.Description)" 
+                                Title="Description" 
+                                Filterable="false"
+                                Sortable="true"
+                                HeaderStyle="min-width: 300px; width: 300px;flex-grow: 1;">
+                    <CellTemplate>
+                        <MudText Class="@(context.Item.IsCompleted ? "status-completed" : "")" Typo="Typo.body2">
+                            @context.Item.Description
+                        </MudText>
+                    </CellTemplate>
+                </PropertyColumn>
+
+                <!-- Labels Column with Custom Filter -->
+                <TemplateColumn T="TodoResponse" 
+                                Title="Labels" 
+                                Filterable="false"
+                                Sortable="false"
+                                HeaderStyle="min-width: 240px; width: 240px;">
+                    <HeaderTemplate>
+                        <div class="d-flex flex-column" style="width: 100%;">
+                            <span>Labels</span>
+                            <MudTextField @bind-Value="_labelFilter"
+                                          Margin="Margin.Dense"
+                                          Variant="Variant.Outlined"
+                                          Clearable="true"
+                                          Placeholder="filter..."
+                                           />
+                        </div>
+                    </HeaderTemplate>
+                    <CellTemplate>
+                        @if (context.Item.Labels?.Any() == true)
+                        {
+                            <MudStack Row="true" Spacing="1" Style="flex-wrap: wrap;">
+                                @foreach (string label in context.Item.Labels.Take(3))
+                                {
+                                    <MudChip T="string" 
+                                             Size="Size.Small" 
+                                             Color="Color.Info" 
+                                             Variant="Variant.Text"
+                                             Icon="@Icons.Material.Filled.Label">
+                                        @label
+                                    </MudChip>
+                                }
+                                @if (context.Item.Labels.Count > 3)
+                                {
+                                    <MudTooltip Text="@string.Join(", ", context.Item.Labels.Skip(3))">
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">
+                                            +@(context.Item.Labels.Count - 3)
+                                        </MudChip>
+                                    </MudTooltip>
+                                }
+                            </MudStack>
+                        }
+                        else
+                        {
+                            <MudText Color="Color.Secondary" Typo="Typo.body2">—</MudText>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+
+                <!-- Due Date Column with Smart Filter -->
+                <TemplateColumn T="TodoResponse" 
+                                Title="Due Date" 
+                                Filterable="false"
+                                Sortable="true"
+                                SortBy="@(x => x.DueDate ?? DateTime.MaxValue)"
+                                HeaderStyle="width: 200px;">
+                    <HeaderTemplate>
+                        <div class="d-flex flex-column" style="width: 100%;">
+                            <span>Due Date</span>
+                            <MudSelect T="string" 
+                                       @bind-Value="_dueDateFilter"
+                                       Margin="Margin.Dense"
+                                       Variant="Variant.Outlined"
+                                       Clearable="true"
+                                       Style="font-size: 0.875rem;">
+                                <MudSelectItem T="string" Value="@("")">All</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("overdue")">Overdue</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("today")">Due Today</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("this-week")">This Week</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("next-week")">Next Week</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("no-date")">No Due Date</MudSelectItem>
+                            </MudSelect>
+                        </div>
+                    </HeaderTemplate>
+                    <CellTemplate>
+                        @{
+                            bool isOverdue = context.Item.DueDate.HasValue && 
+                                           !context.Item.IsCompleted && 
+                                           context.Item.DueDate.Value < DateTime.UtcNow;
+                            bool isDueToday = context.Item.DueDate.HasValue && 
+                                            context.Item.DueDate.Value.Date == DateTime.UtcNow.Date;
+                        }
+                        @if (context.Item.DueDate.HasValue)
+                        {
+                            Color dateColor = GetDueDateColor(isOverdue, isDueToday);
+                            <div class="d-flex flex-column gap-1">
+                                <div class="d-flex align-center gap-1">
+                                    <MudIcon Icon="@Icons.Material.Filled.CalendarToday" 
+                                             Size="Size.Small" 
+                                             Color="@dateColor" />
+                                    <MudText Typo="Typo.body2" Color="@dateColor">
+                                        @context.Item.DueDate.Value.ToString("MMM dd, yyyy")
+                                    </MudText>
+                                </div>
+                                @if (isOverdue)
+                                {
+                                    <MudChip T="string" 
+                                             Size="Size.Small" 
+                                             Color="Color.Error" 
+                                             Variant="Variant.Text" 
+                                             Icon="@Icons.Material.Filled.Warning">
+                                        Overdue
+                                    </MudChip>
+                                }
+                                else if (isDueToday)
+                                {
+                                    <MudChip T="string" 
+                                             Size="Size.Small" 
+                                             Color="Color.Warning" 
+                                             Variant="Variant.Text">
+                                        Today
+                                    </MudChip>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <MudText Color="Color.Secondary" Typo="Typo.body2">—</MudText>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+
+                <!-- Created Column using PropertyColumn -->
+                <PropertyColumn Property="@(x => x.CreatedAt)" 
+                                Title="Created" 
+                                Sortable="true"
+                                Filterable="false"
+                                Hideable="true"
+                                HeaderStyle="width: 140px;">
+                    <CellTemplate>
+                        <MudTooltip Text="@context.Item.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm:ss")">
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                @GetRelativeTime(context.Item.CreatedAt)
+                            </MudText>
+                        </MudTooltip>
+                    </CellTemplate>
+                </PropertyColumn>
+
+                <!-- Actions Column -->
+                <TemplateColumn T="TodoResponse" 
+                                Title="Actions" 
+                                Sortable="false" 
+                                Filterable="false"
+                                Hideable="false"
+                                StickyRight="true"
+                                HeaderStyle="min-width: 140px; width: 140px; text-align: right;">
+                    <CellTemplate>
+                        <div class="action-buttons">
+                            <MudTooltip Text="Edit">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                               Color="Color.Primary"
+                                               Size="Size.Small"
+                                               OnClick="@(() => OpenEditDialog(context.Item))" />
+                            </MudTooltip>
+                            <MudTooltip Text="Duplicate">
+                                <MudIconButton Icon="@Icons.Material.Filled.ContentCopy"
+                                               Color="Color.Info"
+                                               Size="Size.Small"
+                                               OnClick="@(() => CopyTodo(context.Item.Id))" />
+                            </MudTooltip>
+                            <MudTooltip Text="Delete">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               OnClick="@(() => OpenDeleteDialog(context.Item))" />
+                            </MudTooltip>
+                        </div>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+
+            <PagerContent>
+                <MudDataGridPager T="TodoResponse" 
+                                  PageSizeOptions="@(new int[] { 10, 15, 25, 50, 100 })"
+                                  InfoFormat="{first_item}-{last_item} of {all_items}" />
+            </PagerContent>
+
+            <NoRecordsContent>
+                <div class="d-flex flex-column align-center justify-center pa-8">
+                    <MudIcon Icon="@Icons.Material.Filled.FilterAltOff" Size="Size.Large" Color="Color.Secondary" />
+                    <MudText Typo="Typo.h6" Color="Color.Secondary" Class="mt-4">No matching tasks</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Try adjusting your filters</MudText>
+                    <MudButton StartIcon="@Icons.Material.Filled.Clear" 
+                               OnClick="@ClearAllFilters" 
+                               Variant="Variant.Text" 
+                               Class="mt-2">
+                        Clear All Filters
+                    </MudButton>
+                </div>
+            </NoRecordsContent>
+        </MudDataGrid>
+
+        @if (!TodoState.IsLoading && !TodoState.Todos.Any())
+        {
+            <div class="d-flex flex-column align-center justify-center pa-8">
+                <MudIcon Icon="@Icons.Material.Filled.Assignment" Size="Size.Large" Color="Color.Secondary" />
+                <MudText Typo="Typo.h6" Color="Color.Secondary" Class="mt-4">No todos yet</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Click "Create Todo" to add your first task</MudText>
+            </div>
+        }
+    @* </MudPaper> *@
+</MudContainer>

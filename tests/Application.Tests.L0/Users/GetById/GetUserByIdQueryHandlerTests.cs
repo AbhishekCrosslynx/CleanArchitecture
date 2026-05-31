@@ -2,6 +2,7 @@ using Application.Abstractions.Authentication;
 using Application.Tests.L0.Infrastructure;
 using Application.Users.GetById;
 using Domain.Users;
+using SharedContracts.DTOs.Users.Responses;
 
 namespace Application.Tests.L0.Users.GetById;
 
@@ -15,8 +16,8 @@ public class GetUserByIdQueryHandlerTests
         using var context = TestDbContext.Create();
         _userContext.UserId.Returns(Guid.NewGuid());
 
-        var query = new GetUserByIdQuery(Guid.NewGuid());
-        var handler = new GetUserByIdQueryHandler(context, _userContext);
+        var query = new GetMyProfileQuery(Guid.NewGuid());
+        var handler = new GetMyProfileQueryHandler(context, _userContext);
 
         Result<UserResponse> result = await handler.Handle(query, CancellationToken.None);
 
@@ -31,8 +32,8 @@ public class GetUserByIdQueryHandlerTests
         var userId = Guid.NewGuid();
         _userContext.UserId.Returns(userId);
 
-        var query = new GetUserByIdQuery(userId);
-        var handler = new GetUserByIdQueryHandler(context, _userContext);
+        var query = new GetMyProfileQuery(userId);
+        var handler = new GetMyProfileQueryHandler(context, _userContext);
 
         Result<UserResponse> result = await handler.Handle(query, CancellationToken.None);
 
@@ -50,8 +51,8 @@ public class GetUserByIdQueryHandlerTests
         context.Users.Add(new User { Id = userId, Email = "alice@example.com", FirstName = "Alice", LastName = "Smith", PasswordHash = "hash" });
         await context.SaveChangesAsync();
 
-        var query = new GetUserByIdQuery(userId);
-        var handler = new GetUserByIdQueryHandler(context, _userContext);
+        var query = new GetMyProfileQuery(userId);
+        var handler = new GetMyProfileQueryHandler(context, _userContext);
 
         Result<UserResponse> result = await handler.Handle(query, CancellationToken.None);
 

@@ -13,6 +13,7 @@ public static class AppRoutes
     public const string TaxCalculator = "/tax-calculator";
     public const string PortalInfo = "/portal-info";
     public const string Profile = "/profile";
+    public const string Todos = "/todos";
 
     public const string PageWithLandingLayout = "/page-with-landing-layout";
     public const string PageWithoutLandingLayout = "/page-without-landing-layout";

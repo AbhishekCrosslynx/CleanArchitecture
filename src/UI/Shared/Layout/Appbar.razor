@@ -131,6 +131,8 @@
 
     <MudButton Href="@AppRoutes.Weather" Color="Color.Inherit" Variant="Variant.Text" Class="@GetActiveClass(AppRoutes.Weather)">Weather</MudButton>
 
+    <MudButton Href="@AppRoutes.Todos" Color="Color.Inherit" Variant="Variant.Text" Class="@GetActiveClass(AppRoutes.Todos)">Todos</MudButton>
+
     <MudButton Href="@AppRoutes.PageWithLandingLayout" Color="Color.Inherit" Variant="Variant.Text" Class="@GetActiveClass(AppRoutes.PageWithLandingLayout)">With Layout</MudButton>
 
     <MudButton Href="@AppRoutes.PageWithoutLandingLayout" Color="Color.Inherit" Variant="Variant.Text" Class="@GetActiveClass(AppRoutes.PageWithoutLandingLayout)">Without Layout</MudButton>
@@ -221,72 +223,72 @@
     <AuthorizeView>
         <!-- NOT AUTHENTICATED -->
         <NotAuthorized>
-    <!-- REGISTER (Outlined) -->
-    <MudButton Href="/register"
-               Variant="Variant.Outlined"
-               Color="Color.Primary"
-               Class="mx-1">
-        Register
-    </MudButton>
+            <!-- REGISTER (Outlined) -->
+            <MudButton Href="/register"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       Class="mx-1">
+                Register
+            </MudButton>
 
-    <!-- LOGIN (Filled / Raised style) -->
-    <MudButton Href="/login"
-               Variant="Variant.Filled"
-               Color="Color.Primary"
-               Class="mx-2">
-        Login
-    </MudButton>
+            <!-- LOGIN (Filled / Raised style) -->
+            <MudButton Href="/login"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Class="mx-2">
+                Login
+            </MudButton>
         </NotAuthorized>
 
         <!-- AUTHENTICATED -->
         <Authorized>
-    <!-- USER AVATAR + MENU -->
-<MudMenu AnchorOrigin="Origin.BottomRight"
-         TransformOrigin="Origin.TopRight"
-         ActivationEvent="@MouseEvent.MouseOver"
-         Dense="true">
-    
-         <!-- Activator -->
+            <!-- USER AVATAR + MENU -->
+            <MudMenu AnchorOrigin="Origin.BottomRight"
+                     TransformOrigin="Origin.TopRight"
+                     ActivationEvent="@MouseEvent.MouseOver"
+                     Dense="true">
+
+                <!-- Activator -->
                 <ActivatorContent Context="menuContext">
-        <MudBadge Color="Color.Success" Overlap="true" Bordered="true">
+                    <MudBadge Color="Color.Success" Overlap="true" Bordered="true">
                         <MudAvatar Class="cursor-pointer" @onclick="menuContext.ToggleAsync">
                             @GetUserInitial(context.User)
-        </MudAvatar>
-        </MudBadge>
-    </ActivatorContent>
+                        </MudAvatar>
+                    </MudBadge>
+                </ActivatorContent>
 
-    <ChildContent>
-    <!-- PROFILE HEADER (Clickable like your UI) -->
-    <MudPaper Class="pa-2 d-flex align-center" Elevation="0">
-        <!-- Avatar -->
-        <MudAvatar Size="Size.Medium" Class="mr-3">
+                <ChildContent>
+                    <!-- PROFILE HEADER (Clickable like your UI) -->
+                    <MudPaper Class="pa-2 d-flex align-center" Elevation="0">
+                        <!-- Avatar -->
+                        <MudAvatar Size="Size.Medium" Class="mr-3">
                             @GetUserInitial(context.User)
-        </MudAvatar>
+                        </MudAvatar>
 
-        <!-- User Info -->
-        <div class="d-flex flex-column">
+                        <!-- User Info -->
+                        <div class="d-flex flex-column">
                             <MudText Typo="Typo.subtitle2">@GetUserName(context.User)</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
                                 @GetUserEmail(context.User)
-            </MudText>
-        </div>
-    </MudPaper>
+                            </MudText>
+                        </div>
+                    </MudPaper>
 
-    <MudDivider Class="my-1" />
+                    <MudDivider Class="my-1" />
 
-    <!-- Menu Items -->
-    <!-- Profile -->
-    <MudMenuItem Href="/profile" Icon="@Icons.Material.Filled.Person" Label="Profile" />
+                    <!-- Menu Items -->
+                    <!-- Profile -->
+                    <MudMenuItem Href="/profile" Icon="@Icons.Material.Filled.Person" Label="Profile" />
 
-     <!-- Settings -->
+                    <!-- Settings -->
                     @* <MudMenuItem Href="/settings" Icon="@Icons.Material.Filled.Settings" Label="Settings" /> *@
 
-    <MudDivider />
+                    <MudDivider />
 
-    <!-- Logout (danger style) -->
+                    <!-- Logout (danger style) -->
                     <MudMenuItem OnClick="@OnLogoutClickedAsync" Class="mud-error-text" Icon="@Icons.Material.Filled.Logout" IconColor="Color.Secondary" Label="Logout" />
-     </ChildContent>
-</MudMenu>
+                </ChildContent>
+            </MudMenu>
         </Authorized>
     </AuthorizeView>
 </div>

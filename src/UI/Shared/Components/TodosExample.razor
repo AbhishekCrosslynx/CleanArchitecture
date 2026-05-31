@@ -1,0 +1,145 @@
+@* @page "/todos-example"
+@inject TodoState TodoState
+@inject AuthState AuthState
+@implements IDisposable
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+    <MudText Typo="Typo.h4" GutterBottom="true">Todo List Example</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">
+        This example demonstrates global error handling architecture.
+        All HTTP errors are automatically shown via MudBlazor snackbar notifications.
+    </MudText>
+
+    @if (!AuthState.IsAuthenticated)
+    {
+        <MudAlert Severity="Severity.Warning">Please log in to view todos.</MudAlert>
+    }
+    else
+    {
+        <!-- Create Todo Form -->
+        <MudPaper Class="pa-4 mb-4">
+            <MudTextField @bind-Value="_newTodoDescription"
+                          Label="New Todo"
+                          Variant="Variant.Outlined"
+                          Disabled="TodoState.IsLoading"
+                          OnKeyUp="HandleKeyUp" />
+            <MudButton OnClick="CreateTodo"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Class="mt-2"
+                       Disabled="TodoState.IsLoading || string.IsNullOrWhiteSpace(_newTodoDescription)">
+                @if (TodoState.IsLoading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                Create Todo
+            </MudButton>
+        </MudPaper>
+
+        <!-- Loading State -->
+        @if (TodoState.IsLoading && !TodoState.Todos.Any())
+        {
+            <MudPaper Class="pa-4 text-center">
+                <MudProgressCircular Indeterminate="true" />
+                <MudText Class="mt-2">Loading todos...</MudText>
+            </MudPaper>
+        }
+        <!-- Empty State -->
+        else if (!TodoState.Todos.Any())
+        {
+            <MudAlert Severity="Severity.Info">No todos yet. Create one above!</MudAlert>
+        }
+        <!-- Todo List -->
+        else
+        {
+            <MudList>
+                @foreach (var todo in TodoState.Todos)
+                {
+                    <MudListItem>
+                        <div class="d-flex align-center justify-space-between" style="width: 100%;">
+                            <div class="d-flex align-center">
+                                <MudCheckBox Checked="@todo.IsCompleted"
+                                             Disabled="TodoState.IsLoading"
+                                             T="bool"
+                                             CheckedChanged="@(async () => await CompleteTodo(todo.Id))" />
+                                <MudText Style="@(todo.IsCompleted ? "text-decoration: line-through;" : "")">
+                                    @todo.Description
+                                </MudText>
+                                @if (todo.IsCompleted)
+                                {
+                                    <MudChip Size="Size.Small" Color="Color.Success" Class="ml-2">Completed</MudChip>
+                                }
+                            </div>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           Disabled="TodoState.IsLoading"
+                                           OnClick="@(async () => await DeleteTodo(todo.Id))" />
+                        </div>
+                    </MudListItem>
+                    <MudDivider />
+                }
+            </MudList>
+        }
+    }
+</MudContainer>
+
+@code {
+    private string _newTodoDescription = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to state changes
+        TodoState.OnChange += StateHasChanged;
+        AuthState.OnChange += StateHasChanged;
+
+        // Load todos if authenticated
+        if (AuthState.IsAuthenticated)
+        {
+            await TodoState.LoadAsync();
+        }
+    }
+
+    private void StateHasChanged(object? sender, EventArgs e) => StateHasChanged();
+
+    private async Task CreateTodo()
+    {
+        if (string.IsNullOrWhiteSpace(_newTodoDescription))
+        {
+            return;
+        }
+
+        // NO error handling needed - ErrorHandlingHttpMessageHandler shows errors automatically!
+        await TodoState.CreateAsync(_newTodoDescription);
+
+        // Clear input on success
+        _newTodoDescription = string.Empty;
+    }
+
+    private async Task CompleteTodo(Guid todoId)
+    {
+        // NO error handling needed - global handler shows errors!
+        await TodoState.CompleteAsync(todoId);
+    }
+
+    private async Task DeleteTodo(Guid todoId)
+    {
+        // NO error handling needed - global handler shows errors!
+        await TodoState.DeleteAsync(todoId);
+    }
+
+    private async Task HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await CreateTodo();
+        }
+    }
+
+    public void Dispose()
+    {
+        // IMPORTANT: Unsubscribe to prevent memory leaks
+        TodoState.OnChange -= StateHasChanged;
+        AuthState.OnChange -= StateHasChanged;
+    }
+} *@

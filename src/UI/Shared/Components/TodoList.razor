@@ -1,0 +1,172 @@
+@* @using Application.Todos.Get
+@using Shared.State
+@using MudBlazor
+@implements IDisposable
+@inject TodoStateContainer TodoState
+@inject AuthState AuthState
+
+<MudPaper Elevation="3" Class="pa-6">
+    <MudText Typo="Typo.h4" Class="mb-4">My Todos</MudText>
+
+    @if (!AuthState.IsAuthenticated)
+    {
+        <MudAlert Severity="Severity.Info">Please log in to view your todos.</MudAlert>
+    }
+    else if (TodoState.IsLoading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
+        <MudText Typo="Typo.body1">Loading todos...</MudText>
+    }
+    else if (!string.IsNullOrEmpty(TodoState.Error))
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@TodoState.Error</MudAlert>
+    }
+    else
+    {
+        <!-- Create New Todo Form -->
+        <MudPaper Elevation="2" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" Class="mb-3">Create New Todo</MudText>
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="newTodoDescription" 
+                                  Label="Description" 
+                                  Variant="Variant.Outlined"
+                                  FullWidth="true" />
+                </MudItem>
+                <MudItem xs="12" sm="3">
+                    <MudDatePicker @bind-Date="newTodoDueDate" 
+                                   Label="Due Date" 
+                                   Variant="Variant.Outlined"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" sm="3">
+                    <MudButton Variant="Variant.Filled" 
+                               Color="Color.Primary" 
+                               OnClick="CreateTodo"
+                               FullWidth="true"
+                               Size="Size.Large"
+                               StartIcon="@Icons.Material.Filled.Add">
+                        Add Todo
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+
+        <!-- Todo List -->
+        @if (!TodoState.Todos.Any())
+        {
+            <MudText Typo="Typo.body1" Align="Align.Center" Class="mt-4">
+                No todos yet. Create your first one!
+            </MudText>
+        }
+        else
+        {
+            <MudList T="string">
+                @foreach (TodoResponse todo in TodoState.Todos)
+                {
+                    <MudListItem T="string" Class="@(todo.IsCompleted ? "todo-completed" : "")">
+                        <MudPaper Elevation="1" Class="pa-3 mb-2">
+                            <MudGrid>
+                                <MudItem xs="1">
+                                    <MudCheckBox T="bool" Value="@todo.IsCompleted" 
+                                                 ValueChanged="@(() => CompleteTodo(todo.Id))"
+                                                 Disabled="@todo.IsCompleted"
+                                                 Color="Color.Success" />
+                                </MudItem>
+                                <MudItem xs="8">
+                                    <MudText Typo="Typo.body1" 
+                                             Class="@(todo.IsCompleted ? "text-decoration-line-through" : "")">
+                                        @todo.Description
+                                    </MudText>
+                                    @if (todo.DueDate.HasValue)
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                            <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Size="Size.Small" />
+                                            Due: @todo.DueDate.Value.ToShortDateString()
+                                        </MudText>
+                                    }
+                                    @if (todo.Labels.Any())
+                                    {
+                                        <MudStack Row="true" Class="mt-2">
+                                            @foreach (string label in todo.Labels)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Info">@label</MudChip>
+                                            }
+                                        </MudStack>
+                                    }
+                                </MudItem>
+                                <MudItem xs="3" Class="d-flex justify-end align-center">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                                   Color="Color.Error" 
+                                                   OnClick="@(() => DeleteTodo(todo.Id))"
+                                                   Size="Size.Medium" />
+                                </MudItem>
+                            </MudGrid>
+                        </MudPaper>
+                    </MudListItem>
+                }
+            </MudList>
+        }
+    }
+</MudPaper>
+
+<style>
+    .todo-completed {
+        opacity: 0.6;
+    }
+</style>
+
+@code {
+    private string newTodoDescription = string.Empty;
+    private DateTime? newTodoDueDate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to state changes
+        TodoState.OnChange += OnStateChanged;
+        AuthState.OnChange += OnStateChanged;
+
+        // Load todos if authenticated
+        if (AuthState.IsAuthenticated)
+        {
+            await TodoState.LoadTodosAsync();
+        }
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e) => StateHasChanged();
+
+    private async Task CreateTodo()
+    {
+        if (string.IsNullOrWhiteSpace(newTodoDescription))
+        {
+            return;
+        }
+
+        bool success = await TodoState.CreateTodoAsync(
+            description: newTodoDescription,
+            dueDate: newTodoDueDate);
+
+        if (success)
+        {
+            newTodoDescription = string.Empty;
+            newTodoDueDate = null;
+        }
+    }
+
+    private async Task CompleteTodo(Guid todoId)
+    {
+        await TodoState.CompleteTodoAsync(todoId);
+    }
+
+    private async Task DeleteTodo(Guid todoId)
+    {
+        await TodoState.DeleteTodoAsync(todoId);
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe from state changes to prevent memory leaks
+        TodoState.OnChange -= OnStateChanged;
+        AuthState.OnChange -= OnStateChanged;
+    }
+} *@

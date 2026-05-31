@@ -3,6 +3,7 @@ using Application.Tests.L0.Infrastructure;
 using Application.Todos.Copy;
 using Domain.Todos;
 using Domain.Users;
+using SharedKernel.Enums;
 
 namespace Application.Tests.L0.Todos.Copy;
 

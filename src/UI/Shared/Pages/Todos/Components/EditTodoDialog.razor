@@ -1,0 +1,247 @@
+@using SharedContracts.DTOs.Todos.Requests
+@using SharedContracts.DTOs.Todos.Responses
+@using SharedKernel.Enums
+@inject Shared.State.TodoState TodoState
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="@_isValid" @bind-Errors="@_errors">
+            <MudStack Spacing="3">
+                <!-- Description -->
+                <MudTextField @bind-Value="_model.Description"
+                              Label="Description"
+                              Required="true"
+                              RequiredError="Description is required"
+                              Variant="Variant.Outlined"
+                              Lines="3"
+                              Counter="500"
+                              MaxLength="500"
+                              Immediate="true"
+                              HelperText="Enter a clear description of the task" />
+
+                <!-- Priority -->
+                <MudSelect @bind-Value="_model.Priority"
+                           Label="Priority"
+                           Variant="Variant.Outlined"
+                           Required="true"
+                           HelperText="Select task priority">
+                    <MudSelectItem Value="@Priority.Low">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Default">Low</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.Normal">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Info">Normal</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.Medium">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">Medium</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.High">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error">High</MudChip>
+                    </MudSelectItem>
+                    <MudSelectItem Value="@Priority.Top">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error">Top Priority</MudChip>
+                    </MudSelectItem>
+                </MudSelect>
+
+                <!-- Due Date -->
+                <MudDatePicker @bind-Date="_dueDate"
+                               Label="Due Date (Optional)"
+                               Variant="Variant.Outlined"
+                               Editable="true"
+                               DateFormat="MMM dd, yyyy"
+                               MinDate="DateTime.Today"
+                               HelperText="When should this task be completed?" />
+
+                <!-- Completed Status -->
+                <MudSwitch @bind-Value="_model.IsCompleted"
+                           Color="Color.Success"
+                           Label="Mark as Completed" />
+
+                <!-- Labels -->
+                <MudTextField @bind-Value="_labelsInput"
+                              Label="Labels (Optional)"
+                              Variant="Variant.Outlined"
+                              HelperText="Enter labels separated by commas (e.g., work, urgent, backend)"
+                              Placeholder="work, urgent, backend"
+                              OnBlur="ParseLabels" />
+
+                @if (_model.Labels.Any())
+                {
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        @foreach (var label in _model.Labels)
+                        {
+                            <MudChip T="string" Size="Size.Small"
+                                     Color="Color.Info"
+                                     OnClose="@(() => RemoveLabel(label))">
+                                @label
+                            </MudChip>
+                        }
+                    </MudStack>
+                }
+
+                <!-- Metadata Info -->
+                <MudPaper Elevation="0" Class="pa-3 mt-2" Style="background-color: var(--mud-palette-background-grey);">
+                    <MudStack Spacing="1">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" /> Created: @Todo.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                        </MudText>
+                        @if (Todo.CompletedAt.HasValue)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Success">
+                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" /> Completed: @Todo.CompletedAt.Value.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                            </MudText>
+                        }
+                    </MudStack>
+                </MudPaper>
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">Cancel</MudButton>
+        <MudButton OnClick="SaveChanges"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(!_isValid || _isSaving)"
+                   StartIcon="@Icons.Material.Filled.Save">
+            @if (_isSaving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                <span>Saving...</span>
+            }
+            else
+            {
+                <span>Save Changes</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public TodoResponse Todo { get; set; } = null!;
+
+    private MudForm _form = null!;
+    private bool _isValid;
+    private string[] _errors = Array.Empty<string>();
+    private bool _isSaving = false;
+
+    private readonly EditTodoModel _model = new();
+    private DateTime? _dueDate;
+    private string _labelsInput = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (Todo != null)
+        {
+            _model.Description = Todo.Description;
+            _model.Priority = Todo.Priority;
+            _model.Labels = new List<string>(Todo.Labels ?? new List<string>());
+            _model.IsCompleted = Todo.IsCompleted;
+            _dueDate = Todo.DueDate;
+            _labelsInput = string.Join(", ", _model.Labels);
+        }
+    }
+
+    private void ParseLabels()
+    {
+        if (!string.IsNullOrWhiteSpace(_labelsInput))
+        {
+            var labels = _labelsInput
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(l => l.Trim())
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Distinct()
+                .ToList();
+
+            _model.Labels = labels;
+        }
+        else
+        {
+            _model.Labels.Clear();
+        }
+    }
+
+    private void RemoveLabel(string label)
+    {
+        _model.Labels.Remove(label);
+        _labelsInput = string.Join(", ", _model.Labels);
+    }
+
+    private async Task SaveChanges()
+    {
+        await _form.ValidateAsync();
+        if (!_isValid)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        StateHasChanged();
+
+        try
+        {
+            // Check if only completion status changed (use PATCH)
+            bool onlyCompletionChanged = 
+                _model.Description == Todo.Description &&
+                _model.Priority == Todo.Priority &&
+                _dueDate == Todo.DueDate &&
+                _model.Labels.SequenceEqual(Todo.Labels ?? new List<string>()) &&
+                _model.IsCompleted != Todo.IsCompleted;
+
+            if (onlyCompletionChanged)
+            {
+                // Use PATCH for partial update (more efficient)
+                var patchRequest = new PatchTodoRequest
+                {
+                    IsCompleted = _model.IsCompleted
+                };
+                await TodoState.PatchAsync(Todo.Id, patchRequest);
+            }
+            else
+            {
+                // Use PUT for full update
+                var updateRequest = new UpdateTodoRequest(
+                    Description: _model.Description,
+                    DueDate: _dueDate,
+                    Labels: _model.Labels,
+                    Priority: _model.Priority
+                );
+                await TodoState.UpdateAsync(Todo.Id, updateRequest);
+
+                // Update completion status if changed
+                if (_model.IsCompleted != Todo.IsCompleted)
+                {
+                    var patchRequest = new PatchTodoRequest { IsCompleted = _model.IsCompleted };
+                    await TodoState.PatchAsync(Todo.Id, patchRequest);
+                }
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (Exception)
+        {
+            MudDialog.Cancel();
+        }
+        finally
+        {
+            _isSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+    private sealed class EditTodoModel
+    {
+        public string Description { get; set; } = string.Empty;
+        public Priority Priority { get; set; } = Priority.Normal;
+        public List<string> Labels { get; set; } = new();
+        public bool IsCompleted { get; set; }
+    }
+}

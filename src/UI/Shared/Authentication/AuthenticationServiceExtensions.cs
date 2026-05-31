@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Shared.Http;
 using Shared.Services;
 using Shared.Services.Api;
+using Shared.State;
 
 namespace Shared.Authentication;
 
@@ -39,6 +40,21 @@ public static class AuthenticationServiceExtensions
 
         // API services
         services.AddScoped<AuthService>();
+
+        // ✅ TOGGLE BETWEEN MOCK AND REAL SERVICE
+        // Development: Use mock data for rapid UI development
+        // Production: Use real API
+        //if (isDevelopment)
+        //{
+        //    services.AddScoped<ITodoService, MockTodoService>();
+        //}
+        //else
+        //{
+        services.AddScoped<ITodoService, TodoService>();
+        //}
+
+        // State containers (in-memory cache + change notifications)
+        services.AddScoped<TodoState>();
 
         // HTTP message handlers
         services.AddTransient<AuthenticationHttpMessageHandler>();

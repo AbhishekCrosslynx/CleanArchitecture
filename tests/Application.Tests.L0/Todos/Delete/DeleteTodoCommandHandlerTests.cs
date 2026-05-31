@@ -2,7 +2,7 @@ using Application.Abstractions.Authentication;
 using Application.Tests.L0.Infrastructure;
 using Application.Todos.Delete;
 using Domain.Todos;
-using Domain.Users;
+using SharedKernel.Enums;
 
 namespace Application.Tests.L0.Todos.Delete;
 
