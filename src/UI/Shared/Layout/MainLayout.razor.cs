@@ -11,9 +11,18 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     [Inject]
     private LayoutService LayoutService { get; set; }
 
+    [Inject]
+    private ErrorNotificationService ErrorNotifier { get; set; } = default!;
+
+    [Inject]
+    private ToastService ToastService { get; set; } = default!;
+
+
     protected override void OnInitialized()
     {
         LayoutService.MajorUpdateOccurred += OnMajorUpdateOccured;
+        ErrorNotifier.OnError += ShowError;
+        ErrorNotifier.OnSuccess += ShowSuccess;
         base.OnInitialized();
     }
 
@@ -35,10 +44,30 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         await base.OnAfterRenderAsync(firstRender);
     }
 
-    public void Dispose()
+    private void ShowError(string message)
     {
-        LayoutService.MajorUpdateOccurred -= OnMajorUpdateOccured;
+        InvokeAsync(() =>
+        {
+            ToastService.ShowError(message);
+            StateHasChanged();
+        });
+    }
+
+    private void ShowSuccess(string message)
+    {
+        InvokeAsync(() =>
+        {
+            ToastService.ShowSuccess(message);
+            StateHasChanged();
+        });
     }
 
     private void OnMajorUpdateOccured(object? sender, EventArgs e) => StateHasChanged();
+
+    public void Dispose()
+    {
+        LayoutService.MajorUpdateOccurred -= OnMajorUpdateOccured;
+        ErrorNotifier.OnError -= ShowError;
+        ErrorNotifier.OnSuccess -= ShowSuccess;
+    }
 }

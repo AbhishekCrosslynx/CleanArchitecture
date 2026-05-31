@@ -1,4 +1,4 @@
-using Blazored.LocalStorage;
+using Shared.Authentication;
 
 namespace Shared.Http;
 
@@ -9,11 +9,11 @@ namespace Shared.Http;
 /// </summary>
 public class AuthenticationHttpMessageHandler : DelegatingHandler
 {
-    private readonly ILocalStorageService _localStorage;
+    private readonly ITokenCache _tokenCache;
 
-    public AuthenticationHttpMessageHandler(ILocalStorageService localStorage)
+    public AuthenticationHttpMessageHandler(ITokenCache tokenCache)
     {
-        _localStorage = localStorage;
+        _tokenCache = tokenCache;
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(
@@ -21,7 +21,7 @@ public class AuthenticationHttpMessageHandler : DelegatingHandler
         CancellationToken cancellationToken)
     {
         // Try to get JWT token from local storage
-        string? token = await _localStorage.GetItemAsync<string>(StorageKeys.AuthToken, cancellationToken);
+        string? token = _tokenCache.GetToken();
 
         // If token exists, add it to Authorization header
         if (!string.IsNullOrWhiteSpace(token))

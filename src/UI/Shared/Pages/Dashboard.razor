@@ -1,5 +1,41 @@
 ﻿@page "/dashboard"
 @layout DocsLayout
+@attribute [Authorize]
+@* @attribute [Authorize(Roles = "Admin")] *@
+
+@inject ISnackbar Snackbar
+@inject ToastService _ToastService
+
+<MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="@(() => Snackbar.Add("Simple Snackbar"))">
+    Open snackbar
+</MudButton>
+
+<MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="@(() => _ToastService.ShowError("Request timed out. Please try again."))">
+    Show error
+</MudButton>
+
+<MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="@(() => _ToastService.ShowSuccess("Operation completed successfully."))">
+    Show success
+</MudButton>
+
+<MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="@(() => _ToastService.ShowWarning("This is a warning message."))">
+    Show warning
+</MudButton>
+
+<MudButton Variant="Variant.Filled" Color="Color.Primary" @onclick="@(() => _ToastService.ShowInfo("This is an info message."))">
+    Show info
+</MudButton>
+
+<MudContainer MaxWidth="MaxWidth.Large">
+    <MudText Typo="Typo.h3" Class="mb-4">Dashboard</MudText>
+    
+    <AuthorizeView>
+        <Authorized>
+            <p>Welcome, @context.User.Identity?.Name!</p>
+            <p>User ID: @context.User.FindFirst("sub")?.Value</p>
+        </Authorized>
+    </AuthorizeView>
+</MudContainer>
 
 <MudContainer MaxWidth="MaxWidth.False" Class="pa-4">
     

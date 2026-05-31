@@ -1,0 +1,110 @@
+@page "/home"
+
+<PageTitle>Home</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-8">
+    <MudPaper Elevation="3" Class="pa-8">
+        <MudText Typo="Typo.h3" Class="mb-4">Welcome to Our Application</MudText>
+
+        <AuthorizeView>
+            <Authorized>
+                <MudAlert Severity="MudBlazor.Severity.Success" Class="mb-4">
+                    You're logged in as <strong>@context.User.Identity?.Name</strong>
+                </MudAlert>
+
+                <MudButton Href="/dashboard" 
+                           Variant="Variant.Filled" 
+                           Color="Color.Primary"
+                           Size="Size.Large">
+                    Go to Dashboard
+                </MudButton>
+            </Authorized>
+            <NotAuthorized>
+                <MudText Typo="Typo.body1" Class="mb-6">
+                    Please log in to access your personalized dashboard and features.
+                </MudText>
+
+                <MudStack Row="true" Spacing="4">
+                    <!-- ✅ Simple login - redirects to dashboard after login -->
+                    <MudButton Color="Color.Primary" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.Login" Class="mr-2" />
+                        Log In
+                    </MudButton>
+
+                    <MudButton Variant="Variant.Outlined" 
+                               Color="Color.Secondary"
+                               Size="Size.Large"
+                               Href="/register">
+                        Sign Up
+                    </MudButton>
+                </MudStack>
+            </NotAuthorized>
+        </AuthorizeView>
+
+        <MudDivider Class="my-6" />
+
+        <MudText Typo="Typo.h5" Class="mb-4">Features</MudText>
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudCard>
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6">Analytics</MudText>
+                        <MudText Typo="Typo.body2">
+                            View detailed reports and insights
+                        </MudText>
+                    </MudCardContent>
+                    <MudCardActions>
+                        <AuthorizeView>
+                            <Authorized>
+                                <MudButton Href="/reports" Color="Color.Primary">View Reports</MudButton>
+                            </Authorized>
+                            <NotAuthorized>
+                                <!-- ✅ Login with specific redirect -->
+                                <MudButton Color="Color.Primary" Variant="Variant.Text">
+                                    Login to View
+                                </MudButton>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    </MudCardActions>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" md="4">
+                <MudCard>
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6">Settings</MudText>
+                        <MudText Typo="Typo.body2">
+                            Manage your account preferences
+                        </MudText>
+                    </MudCardContent>
+                    <MudCardActions>
+                        <AuthorizeView>
+                            <Authorized>
+                                <MudButton Href="/settings" Color="Color.Primary">Settings</MudButton>
+                            </Authorized>
+                            <NotAuthorized>
+                                <MudButton Color="Color.Primary" Variant="Variant.Text">
+                                    Login to Access
+                                </MudButton>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    </MudCardActions>
+                </MudCard>
+            </MudItem>
+
+            <MudItem xs="12" md="4">
+                <MudCard>
+                    <MudCardContent>
+                        <MudText Typo="Typo.h6">Support</MudText>
+                        <MudText Typo="Typo.body2">
+                            Get help and documentation
+                        </MudText>
+                    </MudCardContent>
+                    <MudCardActions>
+                        <MudButton Href="/help" Color="Color.Primary">Learn More</MudButton>
+                    </MudCardActions>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+</MudContainer>

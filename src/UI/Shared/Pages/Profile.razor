@@ -1,0 +1,44 @@
+@page "/profile"
+@layout DocsLayout
+
+@inject AuthService AuthService
+@inject ISnackbar Snackbar
+
+<MudPaper Class="pa-6 mx-auto mt-12" Elevation="2" Style="max-width:640px">
+    <MudStack Spacing="2">
+        <MudText Typo="Typo.h5">My profile</MudText>
+        @if (profile is null)
+        {
+            <MudProgressCircular Indeterminate="true" />
+        }
+        else
+        {
+            <MudAvatar Size="Size.Large">@GetInitial(profile.FirstName, profile.LastName)</MudAvatar>
+            <MudText Typo="Typo.h6">@profile.FirstName @profile.LastName</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@profile.Email</MudText>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    private SharedContracts.DTOs.Users.Responses.UserResponse? profile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            profile = await AuthService.GetMyProfileAsync();
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Failed to load profile", MudBlazor.Severity.Error);
+        }
+    }
+
+    private static string GetInitial(string first, string last)
+    {
+        if (!string.IsNullOrWhiteSpace(first)) return first.Substring(0,1).ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(last)) return last.Substring(0,1).ToUpperInvariant();
+        return "U";
+    }
+}

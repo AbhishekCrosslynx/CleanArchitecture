@@ -9,17 +9,17 @@ namespace Shared.Services.Api;
 /// Provides authentication and user management operations, including user login, registration, and retrieval by
 /// identifier.
 /// </summary>
-/// <remarks>This service is intended to be used as a client for authentication-related API endpoints. It requires
-/// an initialized <see cref="HttpClient"/> instance, typically configured with the base address of the authentication
-/// server. All methods are asynchronous and should be awaited. The service does not cache results; each method call
-/// issues a new HTTP request.</remarks>
+/// <remarks>This service uses a typed <see cref="ApiHttpClient"/> which is pre-configured with the backend API base address. 
+/// All methods are asynchronous and should be awaited. The service does not 
+/// cache results; each method call issues a new HTTP request.</remarks>
+
 public class AuthService
 {
     private readonly HttpClient _httpClient;
 
-    public AuthService(HttpClient httpClient)
+    public AuthService(ApiHttpClient apiClient)
     {
-        _httpClient = httpClient;
+        _httpClient = apiClient.Client;
     }
 
     /// <summary>

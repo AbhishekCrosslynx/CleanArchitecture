@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Utilities;
+using Shared.Authentication;
 using Shared.Services.Portal;
-
 namespace Shared.Layout;
 
 #nullable enable
@@ -34,24 +36,11 @@ public partial class Appbar : IDisposable
     [Inject]
     private IPortalContext Portal { get; set; } = default!;
 
+    [Inject]
+    private CustomAuthenticationStateProvider AuthStateProvider { get; set; } = default!;
 
-    private MudMessageBox _mudMessageBox;
 
-    private async Task OnButtonClickedAsync()
-    {
-        bool? result = await _mudMessageBox.ShowAsync(new DialogOptions
-        {
-            Position = DialogPosition.TopCenter,
-            BackdropClick = false,
-            CloseOnEscapeKey = false,
-        });
-        if (result == true)
-        {
-            Logout();
-        }
-
-        StateHasChanged();
-    }
+    private MudMessageBox _mudMessageBox = default!;
 
     public bool IsSearchDialogOpen
     {
@@ -79,16 +68,81 @@ public partial class Appbar : IDisposable
     [Parameter]
     public bool DisplaySearchBar { get; set; } = true;
 
-    private bool isAuthenticated = true;
-    public readonly string userName = "John Doe";
-
-    public void Logout()
+    /// <summary>
+    /// Show logout confirmation dialog and perform logout if confirmed.
+    /// </summary>
+    private async Task OnLogoutClickedAsync()
     {
-        isAuthenticated = false;
+        bool? result = await _mudMessageBox.ShowAsync(new DialogOptions
+        {
+            Position = DialogPosition.TopCenter,
+            BackdropClick = false,
+            CloseOnEscapeKey = false,
+        });
 
-        // Later replace with real auth logic:
-        // await AuthService.Logout();
-        // NavigationManager.NavigateTo("/");
+        if (result == true)
+        {
+            await AuthStateProvider.MarkUserAsLoggedOutAsync();
+            NavigationManager.NavigateTo("/");
+        }
+    }
+
+    /// <summary>
+    /// Extract user's first initial from claims for avatar display.
+    /// </summary>
+    private string GetUserInitial(ClaimsPrincipal user)
+    {
+        // Prefer given name initial, fallback to family name, then email local-part, then subject claim
+        string? given = user.FindFirst(ClaimTypes.GivenName)?.Value;
+        string? family = user.FindFirst(ClaimTypes.Surname)?.Value;
+        if (!string.IsNullOrWhiteSpace(given))
+        {
+            return given.Substring(0, 1).ToUpper(CultureInfo.InvariantCulture);
+        }
+
+        if (!string.IsNullOrWhiteSpace(family))
+        {
+            return family.Substring(0, 1).ToUpper(CultureInfo.InvariantCulture);
+        }
+
+        string? email = user.FindFirst(ClaimTypes.Email)?.Value ?? user.FindFirst("email")?.Value;
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            string local = email.Split('@')[0];
+            if (!string.IsNullOrWhiteSpace(local))
+            {
+                return local.Substring(0, 1).ToUpper(CultureInfo.InvariantCulture);
+            }
+        }
+
+        string? name = user.Identity?.Name ?? user.FindFirst("sub")?.Value;
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            return name.Substring(0, 1).ToUpper(CultureInfo.InvariantCulture);
+        }
+
+        return "U";
+    }
+
+    /// <summary>
+    /// Extract username from claims.
+    /// </summary>
+    private string GetUserName(ClaimsPrincipal user)
+    {
+        return user.Identity?.Name
+               ?? user.FindFirst(ClaimTypes.GivenName)?.Value
+               ?? user.FindFirst(ClaimTypes.Email)?.Value
+               ?? "User";
+    }
+
+    /// <summary>
+    /// Extract email from claims.
+    /// </summary>
+    private string GetUserEmail(ClaimsPrincipal user)
+    {
+        return user.FindFirst(ClaimTypes.Email)?.Value
+               ?? user.FindFirst("email")?.Value
+               ?? "No email available";
     }
 
     protected override void OnInitialized()

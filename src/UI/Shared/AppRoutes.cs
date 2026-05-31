@@ -11,6 +11,8 @@ public static class AppRoutes
     public const string NewOrder = "/new-order";
     public const string Payments = "/payments";
     public const string TaxCalculator = "/tax-calculator";
+    public const string PortalInfo = "/portal-info";
+    public const string Profile = "/profile";
 
     public const string PageWithLandingLayout = "/page-with-landing-layout";
     public const string PageWithoutLandingLayout = "/page-without-landing-layout";

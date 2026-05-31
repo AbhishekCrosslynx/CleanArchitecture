@@ -1,0 +1,243 @@
+﻿@page "/login-mudform"
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Authentication
+@using System.Text.RegularExpressions
+@using Microsoft.AspNetCore.Components.Authorization
+@using SharedContracts.DTOs.Users.Requests
+@implements IDisposable
+
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@inject AuthenticationStateProvider AuthStateProviderBase
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+@inject ILogger<LoginFormMudForm> Logger
+
+@if (!isCheckingAuth)
+{
+    <MudPaper Elevation="3" Class="pa-6" Style="max-width: 500px; margin: 0 auto;">
+        <MudText Typo="Typo.h5" Class="mb-4">Login (MudForm)</MudText>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <MudAlert Severity="MudBlazor.Severity.Error" Class="mb-4">
+                @errorMessage
+            </MudAlert>
+        }
+
+        <MudForm @ref="form"
+                 Model="@loginModel"
+                 Validation="@(ValidateModel)"
+                 OnEnterPressed="@(async ()=> await Login())">
+            <MudTextField @bind-Value="loginModel.Email"
+                          For="@(() => loginModel.Email)"
+                          Label="Email"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Email"
+                          Class="mb-3"
+                          Immediate="true"
+                          Disabled="@isLoading" />
+
+            <MudTextField @bind-Value="loginModel.Password"
+                          For="@(() => loginModel.Password)"
+                          Label="Password"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Password"
+                          Class="mb-4"
+                          Immediate="true"
+                          Disabled="@isLoading"
+                          HelperText="Choose a strong password" />
+
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="@isLoading"
+                       OnClick="Login"
+                       Class="mb-2">
+
+                @if (isLoading)
+                {
+                    <MudProgressCircular Size="Size.Small"
+                                         Indeterminate="true"
+                                         Class="mr-2" />
+                    <span>Logging in...</span>
+                }
+                else
+                {
+                    <span>Login</span>
+                }
+            </MudButton>
+        </MudForm>
+    </MudPaper>
+}
+else
+{
+    <!-- Show loading while checking authentication -->
+    <MudContainer MaxWidth="MaxWidth.Small" Class="pa-6" Style="text-align: center;">
+        <MudProgressCircular Indeterminate="true" />
+        <MudText Typo="Typo.body1" Class="mt-4">Checking authentication...</MudText>
+    </MudContainer>
+}
+
+@code {
+
+    public class LoginModel
+    {
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email address")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required")]
+        public string Password { get; set; } = string.Empty;
+    }
+
+    private LoginModel loginModel = new();
+    private MudForm form = null!;
+    private string? errorMessage;
+    private bool isLoading;
+    private bool isCheckingAuth = true;
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to authentication state changes (for multi-tab sync)
+        AuthStateProviderBase.AuthenticationStateChanged += OnAuthenticationStateChanged;
+
+        // Check if user is already authenticated
+        var authState = await AuthStateProviderBase.GetAuthenticationStateAsync();
+
+        if (authState.User.Identity?.IsAuthenticated == true)
+        {
+            // User is already logged in, redirect to dashboard
+            Logger.LogInformation("User already authenticated, redirecting to dashboard");
+            Navigation.NavigateTo("/dashboard", replace: true);
+            return;
+        }
+
+        // User is not authenticated, show login form
+        isCheckingAuth = false;
+    }
+
+    /// <summary>
+    /// Called when authentication state changes in this or another tab.
+    /// Redirects to dashboard if user becomes authenticated.
+    /// </summary>
+    private async void OnAuthenticationStateChanged(Task<AuthenticationState> authStateTask)
+    {
+        var authState = await authStateTask;
+
+        if (authState.User.Identity?.IsAuthenticated == true)
+        {
+            Logger.LogInformation("User authenticated in another tab, redirecting to dashboard");
+            await InvokeAsync(() => Navigation.NavigateTo("/dashboard", replace: true));
+        }
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe to prevent memory leaks
+        AuthStateProviderBase.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+
+    private static Func<object, string, Task<IEnumerable<string>>> ValidateModel => async (model, propertyName) =>
+    {
+        var result = new List<string>();
+        var modelToValidate = (LoginModel)model;
+
+        if (propertyName == nameof(LoginModel.Password))
+        {
+            if (string.IsNullOrWhiteSpace(modelToValidate.Password))
+            {
+                result.Add("Password is required");
+                return result;
+            }
+
+            if (modelToValidate.Password.Length < 8)
+            {
+                result.Add("Password must be at least 8 characters");
+            }
+
+            if (!Regex.IsMatch(modelToValidate.Password, @"[A-Z]"))
+            {
+                result.Add("Password must contain at least one uppercase letter");
+            }
+
+            if (!Regex.IsMatch(modelToValidate.Password, @"[a-z]"))
+            {
+                result.Add("Password must contain at least one lowercase letter");
+            }
+
+            if (!Regex.IsMatch(modelToValidate.Password, @"[0-9]"))
+            {
+                result.Add("Password must contain at least one digit");
+            }
+        }
+
+        return result;
+    };
+
+    private async Task Login()
+    {
+        await form.ValidateAsync();
+
+        if (!form.IsValid)
+        {
+            return;
+        }
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var loginRequest = new LoginUserRequest(loginModel.Email, loginModel.Password);
+            string token = await AuthService.LoginAsync(loginRequest);
+            await AuthStateProvider.MarkUserAsAuthenticatedAsync(token);
+
+            loginModel = new LoginModel();
+
+            string redirectUrl = GetPostLoginRedirectUrl();
+            Navigation.NavigateTo(redirectUrl, replace: true);
+        }
+        catch (AuthenticationException ex)
+        {
+            Logger.LogWarning(ex, "Login failed for {Email}", loginModel.Email);
+            errorMessage = "Invalid email or password.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error during login for {Email}", loginModel.Email);
+            errorMessage = "Unexpected error. Please try again later.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetPostLoginRedirectUrl()
+    {
+        if (string.IsNullOrWhiteSpace(ReturnUrl))
+        {
+            return "/dashboard";
+        }
+
+        string decodedUrl = Uri.UnescapeDataString(ReturnUrl);
+        Uri uri = new Uri(decodedUrl, UriKind.RelativeOrAbsolute);
+
+        string path = uri.IsAbsoluteUri ? uri.AbsolutePath : decodedUrl;
+        path = path.TrimStart('/').ToLowerInvariant();
+
+        string[] publicPages = { "", "login", "register", "home", "index" };
+
+        if (publicPages.Contains(path))
+        {
+            return "/dashboard";
+        }
+
+        return decodedUrl;
+    }
+
+    }

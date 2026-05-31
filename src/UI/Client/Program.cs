@@ -1,47 +1,34 @@
-using Blazored.LocalStorage;
 using Client;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using MudBlazor.Services;
-using Shared.Http;
-using Shared.Services;
-using Shared.Services.Api;
-using Shared.Services.Notifications;
-using Shared.Services.Portal;
-using Shared.Services.UserPreferences;
-using Shared.States;
+using Shared.Authentication;
+using Shared.Extensions;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddMudServices();
+// Logging
+builder.Services.AddSharedLogging(
+    builder.Logging,
+    builder.HostEnvironment.IsDevelopment());
 
-builder.Services.AddScoped<IPortalContext, PortalContext>();
-builder.Services.AddScoped<LayoutService>();
-builder.Services.AddBlazoredLocalStorage();
-builder.Services.AddScoped<IUserPreferencesService, UserPreferencesService>();
-builder.Services.AddScoped<INotificationService, InMemoryNotificationService>();
+// Register services in dependency order
+builder.Services.AddCoreServices();
 
-// Register API services and States
-builder.Services.AddScoped<AuthState>();
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<ErrorNotifier>();
+var apiUrl = new Uri(builder.Configuration["ApiBaseUrl"]
+    ?? throw new InvalidOperationException("Configuration error: 'ApiBaseUrl' is not set."));
+builder.Services.AddSharedAuthentication(apiUrl, builder.HostEnvironment.IsDevelopment());
 
-builder.Services.AddTransient<AuthenticationHttpMessageHandler>();
-builder.Services.AddTransient<ErrorHandlingHttpMessageHandler>();
+builder.Services.AddSharedUI();
 
-string apiUrl = builder.Configuration["ApiBaseUrl"]!;
+builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 
-builder.Services.AddHttpClient("Api", client =>
-{
-    client.BaseAddress = new Uri(apiUrl);
-})
-.AddHttpMessageHandler<AuthenticationHttpMessageHandler>()
-.AddHttpMessageHandler<ErrorHandlingHttpMessageHandler>();
+WebAssemblyHost app = builder.Build();
 
-builder.Services.AddScoped(sp =>
-    sp.GetRequiredService<IHttpClientFactory>()
-        .CreateClient("Api"));
+// Initialize authentication before rendering starts
+// This ensures token is loaded from localStorage before any components check auth state
+CustomAuthenticationStateProvider authProvider = app.Services.GetRequiredService<CustomAuthenticationStateProvider>();
+await authProvider.InitializeAsync();
 
-await builder.Build().RunAsync();
+await app.RunAsync();

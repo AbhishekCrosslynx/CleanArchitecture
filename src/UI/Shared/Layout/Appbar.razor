@@ -1,4 +1,5 @@
-﻿@using MudBlazor.Utilities
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using MudBlazor.Utilities
 
 <style>
     .docs-mudblazor-logo {
@@ -216,13 +217,10 @@
     <!-- Extra app bar buttons (custom component) -->
     <AppbarButtons />
 
-    <!-- GitHub link button -->
-    <MudTooltip Text="GitHub">
-        <MudIconButton Href="https://github.com/MudBlazor/MudBlazor/" Target="_blank" Icon="@Icons.Custom.Brands.GitHub" Color="Color.Inherit" aria-label="Open GitHub repository" />
-    </MudTooltip>
-
-@if (!isAuthenticated)
-{
+    <!-- Authentication UI -->
+    <AuthorizeView>
+        <!-- NOT AUTHENTICATED -->
+        <NotAuthorized>
     <!-- REGISTER (Outlined) -->
     <MudButton Href="/register"
                Variant="Variant.Outlined"
@@ -238,9 +236,10 @@
                Class="mx-2">
         Login
     </MudButton>
-}
-else
-{
+        </NotAuthorized>
+
+        <!-- AUTHENTICATED -->
+        <Authorized>
     <!-- USER AVATAR + MENU -->
 <MudMenu AnchorOrigin="Origin.BottomRight"
          TransformOrigin="Origin.TopRight"
@@ -248,52 +247,29 @@ else
          Dense="true">
     
          <!-- Activator -->
-    <ActivatorContent Context="context">
+                <ActivatorContent Context="menuContext">
         <MudBadge Color="Color.Success" Overlap="true" Bordered="true">
-        <MudAvatar
-                   Class="cursor-pointer"
-                   @onclick="context.ToggleAsync">
-            @userName.Substring(0,1)
+                        <MudAvatar Class="cursor-pointer" @onclick="menuContext.ToggleAsync">
+                            @GetUserInitial(context.User)
         </MudAvatar>
         </MudBadge>
     </ActivatorContent>
 
     <ChildContent>
-
-    <!-- SECTION LABEL -->
-    @* <MudText Class="px-4 pt-2 pb-1"
-             Typo="Typo.caption"
-             Color="Color.Secondary">
-        ACCOUNT
-    </MudText>
-
-    <!-- USER INFO -->
-    <MudText Class="px-4" Typo="Typo.subtitle2">@userName</MudText>
-    <MudText Class="px-4 pb-2" Typo="Typo.caption" Color="Color.Secondary">
-        user@email.com
-    </MudText> *@
-
     <!-- PROFILE HEADER (Clickable like your UI) -->
     <MudPaper Class="pa-2 d-flex align-center" Elevation="0">
-
         <!-- Avatar -->
         <MudAvatar Size="Size.Medium" Class="mr-3">
-            @userName?.Substring(0,1)
+                            @GetUserInitial(context.User)
         </MudAvatar>
 
         <!-- User Info -->
         <div class="d-flex flex-column">
-            <MudText Typo="Typo.subtitle2">@userName</MudText>
+                            <MudText Typo="Typo.subtitle2">@GetUserName(context.User)</MudText>
             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                userabhishekgupta@email.com
+                                @GetUserEmail(context.User)
             </MudText>
-
-            <!-- View Profile Link -->
-            @* <MudLink Href="/profile" Class="mt-1" Style="font-size: 0.8rem;">
-                View and edit Profile
-            </MudLink> *@
         </div>
-
     </MudPaper>
 
     <MudDivider Class="my-1" />
@@ -303,15 +279,16 @@ else
     <MudMenuItem Href="/profile" Icon="@Icons.Material.Filled.Person" Label="Profile" />
 
      <!-- Settings -->
-    <MudMenuItem Href="/settings" Icon="@Icons.Material.Filled.Settings" Label="Settings" />
+                    @* <MudMenuItem Href="/settings" Icon="@Icons.Material.Filled.Settings" Label="Settings" /> *@
 
     <MudDivider />
 
     <!-- Logout (danger style) -->
-    <MudMenuItem OnClick="@OnButtonClickedAsync" Class="mud-error-text" Icon="@Icons.Material.Filled.Logout" IconColor="Color.Secondary" Label="Logout" />
+                    <MudMenuItem OnClick="@OnLogoutClickedAsync" Class="mud-error-text" Icon="@Icons.Material.Filled.Logout" IconColor="Color.Secondary" Label="Logout" />
      </ChildContent>
 </MudMenu>
-}
+        </Authorized>
+    </AuthorizeView>
 </div>
 
 <!-- ========================= SEARCH DIALOG ========================= -->

@@ -1,4 +1,8 @@
 ﻿@page "/"
+@layout LandingLayout
+
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
 
 <PageTitle>Home</PageTitle>
 
@@ -17,6 +21,32 @@ Welcome to your Client app.
 </MudButton>
 
 <Component1></Component1>
+
+<!-- Auth-specific content -->
+<AuthorizeView>
+    <Authorized Context="authState">
+
+        <MudText Typo="Typo.h5" Class="mb-4">
+            Welcome @authState.User.FindFirst("email")?.Value !
+        </MudText>
+
+        <MudText Typo="Typo.body1"
+                 Color="Color.Secondary"
+                 Class="mb-4">
+            <strong>Email:</strong>
+            @authState.User.FindFirst("email")?.Value
+        </MudText>
+
+    </Authorized>
+
+    <NotAuthorized>
+
+        <MudAlert Severity="Severity.Info">
+            You are not logged in.
+        </MudAlert>
+
+    </NotAuthorized>
+</AuthorizeView>
 
 @code {
     string Text { get; set; } = "????";

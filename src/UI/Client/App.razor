@@ -1,13 +1,63 @@
-﻿@using Shared.States
-@inject IPortalContext Portal
-@inject AuthState AuthState
+﻿@inject IPortalContext Portal
+@inject NavigationManager Navigation
 
-<Router AppAssembly="@typeof(App).Assembly" AdditionalAssemblies="new[] { typeof(Shared.Pages.Counter).Assembly }" NotFoundPage="typeof(NotFound)">
-    <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
-    </Found>
-</Router>
+<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(App).Assembly" AdditionalAssemblies="new[] { typeof(Shared.Pages.Counter).Assembly }" NotFoundPage="typeof(NotFound)">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                <!-- What to show when user is not authorized -->
+                <NotAuthorized>
+                    @if (context.User.Identity?.IsAuthenticated != true)
+                    {
+                        <!-- Redirect unauthenticated users to login -->
+                        @* <RedirectToLogin /> *@
+                        <!-- Show inline login prompt -->
+                        <MudContainer MaxWidth="MaxWidth.Small" Class="pa-6">
+                            <MudPaper Elevation="3" Class="pa-6">
+                                <MudText Typo="Typo.h5" Class="mb-4">Authentication Required</MudText>
+                                <MudText Typo="Typo.body1" Class="mb-4">
+                                    You need to log in to access this page.
+                                </MudText>
+                                <MudButton Href="@($"/login?returnUrl={Uri.EscapeDataString(Navigation.Uri)}")"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Primary"
+                                           FullWidth="true">
+                                    Go to Login
+                                </MudButton>
+                            </MudPaper>
+                        </MudContainer>
+                    }
+                    else
+                    {
+                        <!-- Authenticated but not authorized -->
+                        <MudContainer MaxWidth="MaxWidth.Small" Class="pa-6">
+                            <MudPaper Elevation="3" Class="pa-6">
+                                <MudText Typo="Typo.h5" Class="mb-4">Access Denied</MudText>
+                                <MudText Typo="Typo.body1" Class="mb-4">
+                                    You don't have permission to view this page.
+                                </MudText>
+                                <MudButton Href="/" 
+                                           Variant="Variant.Filled" 
+                                           Color="Color.Primary" 
+                                           FullWidth="true">
+                                    Go to Home
+                                </MudButton>
+                            </MudPaper>
+                        </MudContainer>
+                    }
+                </NotAuthorized>
+                <!-- What to show while checking authorization -->
+                <Authorizing>
+                    <MudContainer MaxWidth="MaxWidth.Small" Class="pa-6" Style="text-align: center;">
+                        <MudProgressCircular Indeterminate="true" />
+                        <MudText Typo="Typo.body1" Class="mt-4">Checking authorization...</MudText>
+                    </MudContainer>
+                </Authorizing>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+    </Router>
+</CascadingAuthenticationState>
 
 @code {
     /// <summary>
@@ -19,6 +69,6 @@
         // Set the portal for this UI project (Client app)
         // This value will be shared across all components via scoped DI
         Portal.SetPortal(PortalType.Client);
-        await AuthState.InitializeAsync();
+        // Note: Authentication is initialized in Program.cs before rendering starts
     }
 }

@@ -1,0 +1,96 @@
+@page "/register"
+
+@inject NavigationManager NavigationManager
+@inject Shared.Services.Api.AuthService AuthService
+@inject ISnackbar Snackbar
+@using SharedContracts.DTOs.Users.Requests
+
+<MudCard Class="pa-6 mx-auto mt-12" Elevation="2" Style="max-width:640px">
+    <MudCardContent>
+        <MudText Typo="Typo.h5" Class="mb-4">Create your account</MudText>
+
+        <MudForm Model="model" @ref="_form" Validation="@(_validator.ValidateValue)" ValidationDelay="0">
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="model.FirstName" For="() => model.FirstName" Immediate="true" Label="First name" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="model.LastName" For="() => model.LastName" Immediate="true" Label="Last name" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="model.Email" For="() => model.Email" Immediate="true" Label="Email" Error="@(!string.IsNullOrEmpty(emailError))" ErrorText="@emailError" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="model.Password" For="() => model.Password" Immediate="true" Label="Password" InputType="InputType.Password" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="model.ConfirmPassword" For="() => model.ConfirmPassword" Immediate="true" Label="Confirm password" InputType="InputType.Password" />
+                </MudItem>
+
+                <MudItem xs="12" Class="d-flex justify-end">
+                    <MudButton Disabled="isSubmitting" Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitFormAsync">Create account</MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private readonly RegisterModel model = new();
+    private string? emailError;
+    private bool isSubmitting;
+    private MudForm _form = default!;
+    private readonly RegisterModelFluentValidator _validator = new();
+
+    // No on-blur server check. Validation will be performed on submit and server errors bound to the field.
+
+    private async Task OnValidSubmitAsync()
+    {
+        isSubmitting = true;
+        try
+        {
+            var req = new RegisterUserRequest(model.Email, model.FirstName, model.LastName, model.Password);
+            await AuthService.RegisterAsync(req);
+            Snackbar.Add("Account created successfully", MudBlazor.Severity.Success);
+            NavigationManager.NavigateTo(AppRoutes.Dashboard);
+        }
+        catch (HttpRequestException httpEx) when (httpEx.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            emailError = "Email is already registered.";
+            await _form.ValidateAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    public class RegisterModel
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+
+    private async Task SubmitFormAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            Snackbar.Add("Please fix validation errors.", MudBlazor.Severity.Warning);
+            return;
+        }
+
+        // Prepare register request and call API
+        isSubmitting = true;
+        await OnValidSubmitAsync();
+    }
+}

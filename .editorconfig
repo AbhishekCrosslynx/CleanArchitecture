@@ -69,6 +69,9 @@ csharp_style_expression_bodied_accessors = true:error
 csharp_style_expression_bodied_lambdas = true:error
 csharp_style_expression_bodied_local_functions = true:error
 
+# S3241: Methods should not return values that are never used
+dotnet_diagnostic.S3241.severity = suggestion
+
 [*.{cs,vb}]
 dotnet_style_prefer_simplified_boolean_expressions = true:suggestion
 dotnet_style_prefer_simplified_interpolation = true:suggestion
@@ -380,7 +383,7 @@ dotnet_diagnostic.IDE0290.severity = none
 dotnet_diagnostic.S112.severity = none
 
 # S125: Sections of code should not be commented out
-dotnet_diagnostic.S125.severity = none
+dotnet_diagnostic.S125.severity = suggestion
 
 #S1075: URIs should not be hardcoded
 dotnet_diagnostic.S1075.severity = suggestion
